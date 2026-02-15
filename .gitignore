@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build output
+.next/
+out/
+dist/
+build/
+
+# Go binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+__debug_bin*
+
+# Rust build
+target/
+
+# Generated protobuf (regenerate with `make proto`)
+*.pb.go
+*_grpc.pb.go
+
+# Secrets & keys — NEVER commit
+.env
+.env.local
+.env.production
+keys/
+*.pem
+*.key
+zkp_pk.bin
+zkp_vk.bin
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Misc
+*.log
+tmp/
+.turbo/
+.vercel/
+nul

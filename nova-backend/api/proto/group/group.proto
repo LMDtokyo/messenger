@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package nova.group.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/group";
+
+import "api/proto/group/types.proto";
+
+service GroupService {
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  rpc GetGroup(GetGroupRequest) returns (GetGroupResponse);
+  rpc UpdateGroup(UpdateGroupRequest) returns (UpdateGroupResponse);
+  rpc DeleteGroup(DeleteGroupRequest) returns (DeleteGroupResponse);
+  rpc ListMyGroups(ListMyGroupsRequest) returns (ListMyGroupsResponse);
+
+  rpc AddMember(AddMemberRequest) returns (AddMemberResponse);
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+  rpc UpdateMemberRole(UpdateMemberRoleRequest) returns (UpdateMemberRoleResponse);
+  rpc GetMembers(GetMembersRequest) returns (GetMembersResponse);
+  rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse);
+
+  rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse);
+  rpc JoinByInvite(JoinByInviteRequest) returns (JoinByInviteResponse);
+  rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse);
+  rpc GetInvite(GetInviteRequest) returns (GetInviteResponse);
+}
+
+message CreateGroupRequest {
+  string name = 1;
+  string description = 2;
+  int32 max_members = 3;
+  repeated string initial_members = 4;
+}
+
+message CreateGroupResponse {
+  GroupInfo group = 1;
+}
+
+message GetGroupRequest {
+  string group_id = 1;
+}
+
+message GetGroupResponse {
+  GroupInfo group = 1;
+}
+
+message UpdateGroupRequest {
+  string group_id = 1;
+  string name = 2;
+  string description = 3;
+  int32 max_members = 4;
+}
+
+message UpdateGroupResponse {
+  GroupInfo group = 1;
+}
+
+message DeleteGroupRequest {
+  string group_id = 1;
+}
+
+message DeleteGroupResponse {}
+
+message ListMyGroupsRequest {
+  int32 limit = 1;
+}
+
+message ListMyGroupsResponse {
+  repeated GroupInfo groups = 1;
+}
+
+message AddMemberRequest {
+  string group_id = 1;
+  string fingerprint = 2;
+  MemberRole role = 3;
+}
+
+message AddMemberResponse {}
+
+message RemoveMemberRequest {
+  string group_id = 1;
+  string fingerprint = 2;
+}
+
+message RemoveMemberResponse {}
+
+message UpdateMemberRoleRequest {
+  string group_id = 1;
+  string fingerprint = 2;
+  MemberRole role = 3;
+}
+
+message UpdateMemberRoleResponse {}
+
+message GetMembersRequest {
+  string group_id = 1;
+}
+
+message GetMembersResponse {
+  repeated GroupMemberInfo members = 1;
+}
+
+message LeaveGroupRequest {
+  string group_id = 1;
+}
+
+message LeaveGroupResponse {}
+
+message CreateInviteRequest {
+  string group_id = 1;
+  int64 expires_at = 2;
+  bool include_history = 3;
+  int32 history_count = 4;
+}
+
+message CreateInviteResponse {
+  GroupInviteInfo invite = 1;
+}
+
+message JoinByInviteRequest {
+  string invite_id = 1;
+}
+
+message JoinByInviteResponse {
+  GroupInfo group = 1;
+}
+
+message RevokeInviteRequest {
+  string invite_id = 1;
+}
+
+message RevokeInviteResponse {}
+
+message GetInviteRequest {
+  string invite_id = 1;
+}
+
+message GetInviteResponse {
+  GroupInviteInfo invite = 1;
+}

@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package nova.antispam.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/antispam";
+
+import "api/proto/antispam/types.proto";
+
+service AntiSpamService {
+  rpc ValidateProof(ValidateProofRequest) returns (ValidateProofResponse);
+  rpc ValidatePoW(ValidatePoWRequest) returns (ValidatePoWResponse);
+}
+
+message ValidateProofRequest {
+  ZKProof proof = 1;
+}
+
+message ValidateProofResponse {
+  Verdict verdict = 1;
+}
+
+message ValidatePoWRequest {
+  PoWChallenge challenge = 1;
+}
+
+message ValidatePoWResponse {
+  Verdict verdict = 1;
+}

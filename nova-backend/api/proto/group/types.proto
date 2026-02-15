@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package nova.group.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/group";
+
+enum MemberRole {
+  MEMBER_ROLE_UNSPECIFIED = 0;
+  ADMIN = 1;
+  MODERATOR = 2;
+  MEMBER = 3;
+}
+
+message GroupInfo {
+  string group_id = 1;
+  string name = 2;
+  string description = 3;
+  string creator_fingerprint = 4;
+  int64 created_at = 5;
+  int32 member_count = 6;
+  int32 max_members = 7;
+}
+
+message GroupMemberInfo {
+  string fingerprint = 1;
+  MemberRole role = 2;
+  int64 joined_at = 3;
+}
+
+message GroupInviteInfo {
+  string invite_id = 1;
+  string group_id = 2;
+  string created_by = 3;
+  int64 expires_at = 4;
+  bool include_history = 5;
+  int32 history_count = 6;
+  int64 created_at = 7;
+}

@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package nova.presence.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/presence";
+
+import "api/proto/presence/types.proto";
+
+service PresenceService {
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  rpc GetBulkStatus(GetBulkStatusRequest) returns (GetBulkStatusResponse);
+  rpc SetStatus(SetStatusRequest) returns (SetStatusResponse);
+}
+
+message GetStatusRequest {
+  string user_id = 1;              // @validate format=hex, len=64
+}
+
+message GetStatusResponse {
+  UserPresence presence = 1;
+}
+
+message GetBulkStatusRequest {
+  repeated string user_ids = 1;    // @validate max_count=100, each format=hex len=64
+}
+
+message GetBulkStatusResponse {
+  repeated UserPresence presences = 1;
+}
+
+message SetStatusRequest {
+  string user_id = 1;             // @validate format=hex, len=64
+  bool online = 2;
+  string gateway_id = 3;          // @validate max_len=64
+}
+
+message SetStatusResponse {}

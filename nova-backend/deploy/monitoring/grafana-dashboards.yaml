@@ -1,0 +1,166 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nova-grafana-dashboards
+  namespace: nova
+  labels:
+    grafana_dashboard: "1"
+data:
+  nova-ws-connections.json: |
+    {
+      "title": "Nova — WebSocket Connections",
+      "uid": "nova-ws",
+      "panels": [
+        {
+          "title": "Total Active Connections",
+          "type": "stat",
+          "targets": [{ "expr": "sum(nova_ws_active_connections)" }],
+          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 }
+        },
+        {
+          "title": "Connections per Pod",
+          "type": "timeseries",
+          "targets": [{ "expr": "nova_ws_active_connections", "legendFormat": "{{ pod }}" }],
+          "gridPos": { "h": 10, "w": 16, "x": 8, "y": 0 }
+        },
+        {
+          "title": "Connection Rate (connects/s)",
+          "type": "timeseries",
+          "targets": [
+            { "expr": "sum(rate(nova_ws_connects_total[1m]))", "legendFormat": "connects" },
+            { "expr": "sum(rate(nova_ws_disconnects_total[1m]))", "legendFormat": "disconnects" }
+          ],
+          "gridPos": { "h": 10, "w": 12, "x": 0, "y": 10 }
+        },
+        {
+          "title": "Auth Success Rate",
+          "type": "gauge",
+          "targets": [{
+            "expr": "sum(rate(nova_ws_auth_success_total[5m])) / sum(rate(nova_ws_auth_total[5m]))"
+          }],
+          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 6 }
+        }
+      ]
+    }
+
+  nova-message-latency.json: |
+    {
+      "title": "Nova — Message Latency",
+      "uid": "nova-msg",
+      "panels": [
+        {
+          "title": "Send Latency P99 / P50",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.99, sum(rate(nova_message_send_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "P99"
+            },
+            {
+              "expr": "histogram_quantile(0.50, sum(rate(nova_message_send_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "P50"
+            }
+          ],
+          "gridPos": { "h": 10, "w": 12, "x": 0, "y": 0 }
+        },
+        {
+          "title": "Messages per Second",
+          "type": "timeseries",
+          "targets": [
+            { "expr": "sum(rate(nova_messages_sent_total[1m]))", "legendFormat": "sent" },
+            { "expr": "sum(rate(nova_messages_delivered_total[1m]))", "legendFormat": "delivered" }
+          ],
+          "gridPos": { "h": 10, "w": 12, "x": 12, "y": 0 }
+        },
+        {
+          "title": "Delivery Success Rate",
+          "type": "gauge",
+          "targets": [{
+            "expr": "sum(rate(nova_messages_delivered_total[5m])) / sum(rate(nova_messages_sent_total[5m]))"
+          }],
+          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 10 }
+        }
+      ]
+    }
+
+  nova-zkp-verification.json: |
+    {
+      "title": "Nova — ZKP Verification",
+      "uid": "nova-zkp",
+      "panels": [
+        {
+          "title": "Verify Latency P99 / P50",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.99, sum(rate(nova_zkp_verify_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "P99"
+            },
+            {
+              "expr": "histogram_quantile(0.50, sum(rate(nova_zkp_verify_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "P50"
+            }
+          ],
+          "gridPos": { "h": 10, "w": 12, "x": 0, "y": 0 }
+        },
+        {
+          "title": "Verifications per Second",
+          "type": "timeseries",
+          "targets": [{ "expr": "sum(rate(nova_zkp_verify_total[1m]))", "legendFormat": "verify/s" }],
+          "gridPos": { "h": 10, "w": 12, "x": 12, "y": 0 }
+        },
+        {
+          "title": "Error Rate",
+          "type": "timeseries",
+          "targets": [
+            { "expr": "sum(rate(nova_zkp_verify_errors_total[5m]))", "legendFormat": "errors/s" },
+            { "expr": "sum(rate(nova_zkp_nullifier_duplicates_total[5m]))", "legendFormat": "duplicates/s" }
+          ],
+          "gridPos": { "h": 10, "w": 12, "x": 0, "y": 10 }
+        }
+      ]
+    }
+
+  nova-scylladb.json: |
+    {
+      "title": "Nova — ScyllaDB Load",
+      "uid": "nova-scylla",
+      "panels": [
+        {
+          "title": "Reactor Utilization",
+          "type": "timeseries",
+          "targets": [{
+            "expr": "avg(scylla_reactor_utilization) by (instance)",
+            "legendFormat": "{{ instance }}"
+          }],
+          "gridPos": { "h": 10, "w": 12, "x": 0, "y": 0 }
+        },
+        {
+          "title": "Coordinator Write Latency P99",
+          "type": "timeseries",
+          "targets": [{
+            "expr": "histogram_quantile(0.99, sum(rate(scylla_storage_proxy_coordinator_write_latency_bucket[5m])) by (le))",
+            "legendFormat": "P99"
+          }],
+          "gridPos": { "h": 10, "w": 12, "x": 12, "y": 0 }
+        },
+        {
+          "title": "Requests Served per Second",
+          "type": "timeseries",
+          "targets": [{
+            "expr": "sum(rate(scylla_transport_requests_served[1m])) by (instance)",
+            "legendFormat": "{{ instance }}"
+          }],
+          "gridPos": { "h": 10, "w": 12, "x": 0, "y": 10 }
+        },
+        {
+          "title": "Storage Used (GB)",
+          "type": "timeseries",
+          "targets": [{
+            "expr": "sum(scylla_storage_proxy_coordinator_total_write_latency_count) by (instance)",
+            "legendFormat": "{{ instance }}"
+          }],
+          "gridPos": { "h": 10, "w": 12, "x": 12, "y": 10 }
+        }
+      ]
+    }

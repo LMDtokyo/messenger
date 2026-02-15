@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sidebar-width: 320px;
+  --detail-width: 320px;
+  --content-padding: 16px;
+  --message-max-width: 520px;
+  --gap: 1px;
+
+  --bg-primary: #1A1822;
+  --bg-secondary: #242131;
+  --bg-tertiary: #2D2840;
+  --bg-elevated: #362F4A;
+  --text-primary: #E0DCE8;
+  --text-secondary: #9B93A8;
+  --text-disabled: #6B6380;
+  --border-primary: rgba(255, 255, 255, 0.05);
+  --accent-color: #9B8BB4;
+  --accent-color-10: rgba(155, 139, 180, 0.1);
+  --accent-color-20: rgba(155, 139, 180, 0.2);
+  --accent-color-30: rgba(155, 139, 180, 0.3);
+  --radius-ui: 8px;
+  --radius-btn: 10px;
+  --selection-bg: rgba(155, 139, 180, 0.2);
+  --scrollbar-thumb: #2D2840;
+  --scrollbar-hover: #362F4A;
+  --bubble-own: rgba(155, 139, 180, 0.2);
+  --bubble-other: #242131;
+  --shadow-sm: 0 2px 8px rgba(26, 24, 34, 0.3);
+  --shadow-md: 0 4px 16px rgba(26, 24, 34, 0.4);
+  --shadow-lg: 0 8px 32px rgba(26, 24, 34, 0.5);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--text-primary);
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-hover);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    cursor: pointer;
+    border: 2px solid var(--bg-primary);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply font-medium px-6 py-3 rounded-lg transition-colors duration-150 ease-out
+           hover:brightness-110
+           active:brightness-90
+           disabled:opacity-30 disabled:cursor-not-allowed;
+    background: var(--accent-color);
+    color: #fff;
+  }
+
+  .btn-secondary {
+    @apply bg-transparent px-6 py-3 rounded-lg transition-colors duration-150 ease-out
+           disabled:opacity-30 disabled:cursor-not-allowed;
+    border: 1px solid var(--accent-color);
+    color: var(--accent-color);
+  }
+
+  .btn-secondary:hover {
+    background: var(--accent-color-10);
+  }
+
+  .btn-danger {
+    @apply bg-nova-red text-white font-medium px-6 py-3 rounded-lg
+           transition-colors duration-150 ease-out
+           hover:brightness-110;
+  }
+
+  .surface {
+    @apply rounded-lg;
+    background: var(--bg-tertiary);
+  }
+
+  .surface-elevated {
+    @apply rounded-lg;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    box-shadow: var(--shadow-md);
+  }
+
+  .skeleton {
+    @apply rounded-lg bg-gradient-to-r bg-[length:200%_100%] animate-shimmer;
+    --tw-gradient-from: var(--bg-tertiary);
+    --tw-gradient-via: var(--bg-elevated);
+    --tw-gradient-to: var(--bg-tertiary);
+  }
+}
+
+.chat-list-item {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 72px;
+}
+
+.sidebar-glass {
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-primary);
+}
+
+.organic-glass {
+  background: color-mix(in srgb, var(--bg-secondary) 85%, transparent);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border-radius: var(--radius-ui);
+  box-shadow: var(--shadow-lg);
+  will-change: backdrop-filter;
+}
+
+@layer utilities {
+  .privacy-blur {
+    filter: blur(20px);
+    transition: filter 100ms ease-out;
+  }
+
+  .text-gradient-accent {
+    background: linear-gradient(135deg, var(--accent-color) 0%, #C4898F 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-glass,
+  .organic-glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

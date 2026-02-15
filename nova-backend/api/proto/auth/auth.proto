@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package nova.auth.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/auth";
+
+import "api/proto/auth/types.proto";
+
+service AuthService {
+  rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse);
+  rpc GetChallenge(GetChallengeRequest) returns (GetChallengeResponse);
+  rpc VerifySignature(VerifySignatureRequest) returns (VerifySignatureResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+  rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+}
+
+message RegisterDeviceRequest {
+  PublicKeyBundle key_bundle = 1;
+  ProofOfWork proof_of_work = 2;
+  DeviceInfo device = 3;
+}
+
+message RegisterDeviceResponse {
+  TokenPair tokens = 1;
+  string user_id = 2;
+}
+
+message GetChallengeRequest {
+  bytes identity_key = 1;
+}
+
+message GetChallengeResponse {
+  bytes nonce = 1;
+  int64 expires_at = 2;
+}
+
+message VerifySignatureRequest {
+  bytes identity_key = 1;
+  bytes nonce = 2;
+  bytes signature = 3;
+  DeviceInfo device = 4;
+}
+
+message VerifySignatureResponse {
+  TokenPair tokens = 1;
+  string user_id = 2;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  TokenPair tokens = 1;
+}
+
+message RevokeDeviceRequest {
+  string device_id = 1;
+}
+
+message RevokeDeviceResponse {}
+
+message ListSessionsRequest {
+  string user_id = 1;
+}
+
+message ListSessionsResponse {
+  repeated SessionEntry sessions = 1;
+}
+
+message SessionEntry {
+  string device_id = 1;
+  string device_name = 2;
+  int64 connected_at = 3;
+  bool current = 4;
+}
+
+message DeleteAccountRequest {
+  bytes identity_key = 1;
+  bytes nonce = 2;
+  bytes signature = 3;
+}
+
+message DeleteAccountResponse {}

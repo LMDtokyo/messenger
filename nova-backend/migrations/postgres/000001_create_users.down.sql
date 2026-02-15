@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS one_time_pre_keys;
+DROP TABLE IF EXISTS key_bundles;
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS users CASCADE;

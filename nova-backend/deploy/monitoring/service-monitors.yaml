@@ -1,0 +1,55 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nova-grpc-services
+  namespace: nova
+  labels:
+    release: prometheus
+spec:
+  namespaceSelector:
+    matchNames: [nova]
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [auth, chat, antispam, media, presence]
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nova-wsgateway
+  namespace: nova
+  labels:
+    release: prometheus
+spec:
+  namespaceSelector:
+    matchNames: [nova]
+  selector:
+    matchLabels:
+      app: wsgateway
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nova-web
+  namespace: nova
+  labels:
+    release: prometheus
+spec:
+  namespaceSelector:
+    matchNames: [nova]
+  selector:
+    matchLabels:
+      app: nova-web
+  endpoints:
+    - port: http
+      path: /api/health
+      interval: 30s

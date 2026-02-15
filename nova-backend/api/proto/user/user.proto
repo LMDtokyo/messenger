@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package nova.user.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/user";
+
+import "api/proto/user/types.proto";
+
+service UserService {
+  rpc AddContact(AddContactRequest) returns (AddContactResponse);
+  rpc RemoveContact(RemoveContactRequest) returns (RemoveContactResponse);
+  rpc GetContacts(GetContactsRequest) returns (GetContactsResponse);
+  rpc UpdateContact(UpdateContactRequest) returns (UpdateContactResponse);
+  rpc SyncContacts(SyncContactsRequest) returns (SyncContactsResponse);
+  rpc SaveSettings(SaveSettingsRequest) returns (SaveSettingsResponse);
+  rpc LoadSettings(LoadSettingsRequest) returns (LoadSettingsResponse);
+}
+
+message AddContactRequest {
+  ContactEntry contact = 1;
+}
+
+message AddContactResponse {}
+
+message RemoveContactRequest {
+  string fingerprint = 1;
+}
+
+message RemoveContactResponse {}
+
+message GetContactsRequest {}
+
+message GetContactsResponse {
+  repeated ContactEntry contacts = 1;
+}
+
+message UpdateContactRequest {
+  ContactEntry contact = 1;
+}
+
+message UpdateContactResponse {}
+
+message SyncContactsRequest {
+  repeated ContactEntry contacts = 1;
+  int64 last_sync_at = 2;
+}
+
+message SyncContactsResponse {
+  repeated ContactEntry contacts = 1;
+  repeated string deleted_fingerprints = 2;
+  int64 server_timestamp = 3;
+}
+
+message SaveSettingsRequest {
+  UserSettings settings = 1;
+}
+
+message SaveSettingsResponse {}
+
+message LoadSettingsRequest {}
+
+message LoadSettingsResponse {
+  UserSettings settings = 1;
+}

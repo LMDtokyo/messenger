@@ -1,0 +1,43 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: auth-pdb
+  namespace: nova
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: auth
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: chat-pdb
+  namespace: nova
+spec:
+  minAvailable: 3
+  selector:
+    matchLabels:
+      app: chat
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: presence-pdb
+  namespace: nova
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: presence
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: nova-web-pdb
+  namespace: nova
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: nova-web

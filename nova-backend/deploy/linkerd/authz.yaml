@@ -1,0 +1,151 @@
+apiVersion: policy.linkerd.io/v1alpha1
+kind: AuthorizationPolicy
+metadata:
+  name: auth-allow-gateways
+  namespace: nova-backend
+spec:
+  targetRef:
+    group: policy.linkerd.io
+    kind: Server
+    name: auth-grpc
+  requiredAuthenticationRefs:
+    - group: policy.linkerd.io
+      kind: MeshTLSAuthentication
+      name: gateway-identity
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata:
+  name: gateway-identity
+  namespace: nova-backend
+spec:
+  identities:
+    - "*.nova-backend.serviceaccount.identity.linkerd.cluster.local"
+  serviceAccounts:
+    - name: gateway
+    - name: wsgateway
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: AuthorizationPolicy
+metadata:
+  name: chat-allow-gateways
+  namespace: nova-backend
+spec:
+  targetRef:
+    group: policy.linkerd.io
+    kind: Server
+    name: chat-grpc
+  requiredAuthenticationRefs:
+    - group: policy.linkerd.io
+      kind: MeshTLSAuthentication
+      name: chat-callers
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata:
+  name: chat-callers
+  namespace: nova-backend
+spec:
+  serviceAccounts:
+    - name: wsgateway
+    - name: gateway
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: AuthorizationPolicy
+metadata:
+  name: antispam-allow-callers
+  namespace: nova-backend
+spec:
+  targetRef:
+    group: policy.linkerd.io
+    kind: Server
+    name: antispam-grpc
+  requiredAuthenticationRefs:
+    - group: policy.linkerd.io
+      kind: MeshTLSAuthentication
+      name: antispam-callers
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata:
+  name: antispam-callers
+  namespace: nova-backend
+spec:
+  serviceAccounts:
+    - name: chat
+    - name: gateway
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: AuthorizationPolicy
+metadata:
+  name: presence-allow-gateways
+  namespace: nova-backend
+spec:
+  targetRef:
+    group: policy.linkerd.io
+    kind: Server
+    name: presence-grpc
+  requiredAuthenticationRefs:
+    - group: policy.linkerd.io
+      kind: MeshTLSAuthentication
+      name: presence-callers
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata:
+  name: presence-callers
+  namespace: nova-backend
+spec:
+  serviceAccounts:
+    - name: wsgateway
+    - name: gateway
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: AuthorizationPolicy
+metadata:
+  name: media-allow-callers
+  namespace: nova-backend
+spec:
+  targetRef:
+    group: policy.linkerd.io
+    kind: Server
+    name: media-grpc
+  requiredAuthenticationRefs:
+    - group: policy.linkerd.io
+      kind: MeshTLSAuthentication
+      name: media-callers
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata:
+  name: media-callers
+  namespace: nova-backend
+spec:
+  serviceAccounts:
+    - name: chat
+    - name: gateway
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: AuthorizationPolicy
+metadata:
+  name: keyservice-allow-callers
+  namespace: nova-backend
+spec:
+  targetRef:
+    group: policy.linkerd.io
+    kind: Server
+    name: keyservice-grpc
+  requiredAuthenticationRefs:
+    - group: policy.linkerd.io
+      kind: MeshTLSAuthentication
+      name: keyservice-callers
+---
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata:
+  name: keyservice-callers
+  namespace: nova-backend
+spec:
+  serviceAccounts:
+    - name: auth
+    - name: chat

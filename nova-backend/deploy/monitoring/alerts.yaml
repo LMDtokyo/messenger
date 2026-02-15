@@ -1,0 +1,97 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nova-alerts
+  namespace: nova
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: nova.websocket
+      rules:
+        - alert: NovaWsConnectionsHigh
+          expr: sum(nova_ws_active_connections) > 2700000
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "WebSocket connections at 90% capacity"
+            description: "Total WS connections: {{ $value }} (capacity: 3M)"
+
+        - alert: NovaWsConnectionsCritical
+          expr: sum(nova_ws_active_connections) > 2900000
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "WebSocket connections approaching limit"
+            description: "Total WS connections: {{ $value }}. Scale wsgateway immediately."
+
+    - name: nova.latency
+      rules:
+        - alert: NovaMessageLatencyHigh
+          expr: histogram_quantile(0.99, sum(rate(nova_message_send_duration_seconds_bucket[5m])) by (le)) > 0.5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Message send P99 latency exceeds 500ms"
+            description: "P99 latency: {{ $value }}s"
+
+        - alert: NovaGrpcLatencyHigh
+          expr: histogram_quantile(0.99, sum(rate(grpc_server_handling_seconds_bucket[5m])) by (le, grpc_service)) > 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "gRPC P99 latency exceeds 1s for {{ $labels.grpc_service }}"
+
+    - name: nova.errors
+      rules:
+        - alert: NovaErrorRateHigh
+          expr: >
+            sum(rate(grpc_server_handled_total{grpc_code=~"Internal|Unavailable|Unknown"}[5m]))
+            / sum(rate(grpc_server_handled_total[5m])) > 0.01
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "gRPC error rate exceeds 1%"
+            description: "Error rate: {{ $value | humanizePercentage }}"
+
+    - name: nova.zkp
+      rules:
+        - alert: NovaZkpVerifySlowdown
+          expr: histogram_quantile(0.99, sum(rate(nova_zkp_verify_duration_seconds_bucket[5m])) by (le)) > 2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ZKP verification P99 exceeds 2s"
+            description: "P99 ZKP verify: {{ $value }}s"
+
+    - name: nova.infrastructure
+      rules:
+        - alert: NovaScyllaLoadHigh
+          expr: avg(scylla_reactor_utilization) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ScyllaDB reactor utilization above 80%"
+
+        - alert: NovaPodNotReady
+          expr: kube_pod_status_ready{namespace="nova", condition="true"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.pod }} not ready for 5+ minutes"
+
+        - alert: NovaDragonflyMemoryHigh
+          expr: redis_memory_used_bytes{namespace="nova"} / redis_memory_max_bytes{namespace="nova"} > 0.85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "DragonflyDB memory usage above 85%"

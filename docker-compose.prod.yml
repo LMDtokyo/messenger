@@ -1,0 +1,477 @@
+x-backend-build: &backend-build
+  context: ./nova-backend
+  dockerfile: Dockerfile.service
+
+x-backend-env: &backend-env
+  LOG_LEVEL: info
+  SCYLLA_HOSTS: scylla-node1:9042,scylla-node2:9042,scylla-node3:9042
+  SCYLLA_KEYSPACE: nova
+  NATS_URL: nats://nats:4222
+  DRAGONFLY_ADDR: dragonfly:6379
+  DATABASE_URL: postgres://nova:${POSTGRES_PASSWORD}@postgres:5432/nova?sslmode=disable
+  MINIO_ENDPOINT: minio:9000
+  MINIO_BUCKET: nova-media
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+  MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+  JWT_PRIVATE_KEY_PATH: /keys/jwt/jwt_ed25519.pem
+  JWT_PUBLIC_KEY_PATH: /keys/jwt/jwt_ed25519.pub
+  ZKP_VK_PATH: /keys/zkp/zkp_vk.bin
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-healthcheck-grpc: &healthcheck-grpc
+  interval: 15s
+  timeout: 5s
+  retries: 5
+  start_period: 10s
+
+services:
+
+  # ── Infrastructure ──────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    <<: *restart
+    environment:
+      POSTGRES_DB: nova
+      POSTGRES_USER: nova
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nova"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    networks:
+      - nova-internal
+
+  scylla-node1:
+    image: scylladb/scylla:6.2
+    <<: *restart
+    command: >
+      --seeds=scylla-node1
+      --smp 2
+      --memory 4G
+      --overprovisioned 1
+      --default-log-level info
+    volumes:
+      - scylla1:/var/lib/scylla
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep UN"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 5G
+        reservations:
+          cpus: "1"
+          memory: 4G
+    networks:
+      - nova-internal
+
+  scylla-node2:
+    image: scylladb/scylla:6.2
+    <<: *restart
+    command: >
+      --seeds=scylla-node1
+      --smp 2
+      --memory 4G
+      --overprovisioned 1
+      --default-log-level info
+    volumes:
+      - scylla2:/var/lib/scylla
+    depends_on:
+      scylla-node1:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 5G
+        reservations:
+          cpus: "1"
+          memory: 4G
+    networks:
+      - nova-internal
+
+  scylla-node3:
+    image: scylladb/scylla:6.2
+    <<: *restart
+    command: >
+      --seeds=scylla-node1
+      --smp 2
+      --memory 4G
+      --overprovisioned 1
+      --default-log-level info
+    volumes:
+      - scylla3:/var/lib/scylla
+    depends_on:
+      scylla-node1:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 5G
+        reservations:
+          cpus: "1"
+          memory: 4G
+    networks:
+      - nova-internal
+
+  dragonfly:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
+    <<: *restart
+    command: >
+      --maxmemory 4G
+      --proactor_threads 4
+      --hz 100
+      --dbfilename nova.rdb
+      --save_schedule *:30
+    ulimits:
+      memlock: -1
+    volumes:
+      - dragonflydata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 5G
+        reservations:
+          cpus: "2"
+          memory: 4G
+    networks:
+      - nova-internal
+
+  nats:
+    image: nats:2.10-alpine
+    <<: *restart
+    command:
+      - "--js"
+      - "--sd"
+      - "/data"
+      - "--http_port"
+      - "8222"
+      - "--max_payload"
+      - "1048576"
+    volumes:
+      - natsdata:/data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    networks:
+      - nova-internal
+
+  minio:
+    image: minio/minio:latest
+    <<: *restart
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    networks:
+      - nova-internal
+
+  # ── Backend Services ────────────────────────────────────────
+
+  gateway:
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_NAME: gateway
+    <<: *restart
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      <<: *backend-env
+      AUTH_ADDR: auth:9090
+      CHAT_ADDR: chat:9090
+      PRESENCE_ADDR: presence:9090
+      MEDIA_ADDR: media:9090
+      KEY_ADDR: keyservice:9095
+    volumes:
+      - jwt-keys:/keys/jwt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - nova-internal
+      - nova-public
+
+  auth:
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_NAME: auth
+    <<: *restart
+    environment:
+      <<: *backend-env
+    volumes:
+      - jwt-keys:/keys/jwt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      dragonfly:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - nova-internal
+
+  chat:
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_NAME: chat
+    <<: *restart
+    environment:
+      <<: *backend-env
+    depends_on:
+      scylla-node1:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      dragonfly:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1G
+        reservations:
+          cpus: "0.5"
+          memory: 256M
+    networks:
+      - nova-internal
+
+  keyservice:
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_NAME: keyservice
+    <<: *restart
+    environment:
+      <<: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - nova-internal
+
+  presence:
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_NAME: presence
+    <<: *restart
+    environment:
+      <<: *backend-env
+    depends_on:
+      dragonfly:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - nova-internal
+
+  media:
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_NAME: media
+    <<: *restart
+    environment:
+      <<: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - nova-internal
+
+  antispam:
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_NAME: antispam
+    <<: *restart
+    environment:
+      <<: *backend-env
+    volumes:
+      - zkp-keys:/keys/zkp:ro
+    depends_on:
+      dragonfly:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1G
+        reservations:
+          cpus: "0.5"
+          memory: 256M
+    networks:
+      - nova-internal
+
+  wsgateway:
+    build:
+      <<: *backend-build
+      args:
+        SERVICE_NAME: wsgateway
+    <<: *restart
+    ports:
+      - "${WS_PORT:-9080}:9080"
+    environment:
+      <<: *backend-env
+      WS_PORT: "9080"
+    volumes:
+      - jwt-keys:/keys/jwt:ro
+    depends_on:
+      nats:
+        condition: service_healthy
+      dragonfly:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 4G
+        reservations:
+          cpus: "2"
+          memory: 2G
+    networks:
+      - nova-internal
+      - nova-public
+
+  # ── Frontend ────────────────────────────────────────────────
+
+  nova-web:
+    build:
+      context: ./nova-web
+      args:
+        NEXT_PUBLIC_API_URL: ${API_URL:-https://koto.run}
+        NEXT_PUBLIC_WS_URL: ${WS_URL:-wss://koto.run/ws}
+    <<: *restart
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      HOSTNAME: "0.0.0.0"
+      OHTTP_RELAY_URL: ${OHTTP_RELAY_URL:-https://relay.nova-proxy.net}
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    networks:
+      - nova-public
+
+volumes:
+  pgdata:
+  scylla1:
+  scylla2:
+  scylla3:
+  dragonflydata:
+  natsdata:
+  miniodata:
+  jwt-keys:
+  zkp-keys:
+
+networks:
+  nova-internal:
+    driver: bridge
+    internal: true
+  nova-public:
+    driver: bridge

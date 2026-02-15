@@ -1,0 +1,71 @@
+apiVersion: policy.linkerd.io/v1beta3
+kind: Server
+metadata:
+  name: auth-grpc
+  namespace: nova-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: auth
+  port: 9090
+  proxyProtocol: gRPC
+---
+apiVersion: policy.linkerd.io/v1beta3
+kind: Server
+metadata:
+  name: chat-grpc
+  namespace: nova-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: chat
+  port: 9090
+  proxyProtocol: gRPC
+---
+apiVersion: policy.linkerd.io/v1beta3
+kind: Server
+metadata:
+  name: antispam-grpc
+  namespace: nova-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: antispam
+  port: 9090
+  proxyProtocol: gRPC
+---
+apiVersion: policy.linkerd.io/v1beta3
+kind: Server
+metadata:
+  name: presence-grpc
+  namespace: nova-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: presence
+  port: 9090
+  proxyProtocol: gRPC
+---
+apiVersion: policy.linkerd.io/v1beta3
+kind: Server
+metadata:
+  name: media-grpc
+  namespace: nova-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: media
+  port: 9090
+  proxyProtocol: gRPC
+---
+apiVersion: policy.linkerd.io/v1beta3
+kind: Server
+metadata:
+  name: keyservice-grpc
+  namespace: nova-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: keyservice
+  port: 9090
+  proxyProtocol: gRPC

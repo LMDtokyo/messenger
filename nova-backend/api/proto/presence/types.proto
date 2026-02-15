@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package nova.presence.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/presence";
+
+message UserPresence {
+  string user_id = 1;      // @validate format=hex, len=64 (fingerprint)
+  bool online = 2;
+  int64 last_seen = 3;
+  string gateway_id = 4;   // internal only, never exposed to client
+}

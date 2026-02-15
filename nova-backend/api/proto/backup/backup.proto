@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package nova.backup.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/backup";
+
+import "api/proto/backup/types.proto";
+
+service BackupService {
+  rpc RequestUpload(BackupUploadReq) returns (BackupUploadResp);
+  rpc ConfirmUpload(BackupConfirmReq) returns (BackupConfirmResp);
+  rpc GetLatest(GetLatestReq) returns (GetLatestResp);
+  rpc RequestDownload(BackupDownloadReq) returns (BackupDownloadResp);
+  rpc DeleteBackup(DeleteBackupReq) returns (DeleteBackupResp);
+}
+
+message BackupUploadReq {
+  string owner_fingerprint = 1;
+  int64 size_bytes = 2;
+  string checksum_sha256 = 3;
+}
+
+message BackupUploadResp {
+  string backup_id = 1;
+  string upload_url = 2;
+}
+
+message BackupConfirmReq {
+  string backup_id = 1;
+  string owner_fingerprint = 2;
+}
+
+message BackupConfirmResp {
+  BackupInfo backup = 1;
+}
+
+message GetLatestReq {
+  string owner_fingerprint = 1;
+}
+
+message GetLatestResp {
+  BackupInfo backup = 1;
+}
+
+message BackupDownloadReq {
+  string owner_fingerprint = 1;
+}
+
+message BackupDownloadResp {
+  string download_url = 1;
+}
+
+message DeleteBackupReq {
+  string owner_fingerprint = 1;
+}
+
+message DeleteBackupResp {}

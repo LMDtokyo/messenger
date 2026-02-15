@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS bot_webhooks;
+DROP TABLE IF EXISTS bot_updates;
+DROP TABLE IF EXISTS bot_keys;

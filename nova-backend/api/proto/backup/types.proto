@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package nova.backup.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/backup";
+
+message BackupInfo {
+  string backup_id = 1;
+  string owner_fingerprint = 2;
+  int64 size_bytes = 3;
+  string checksum_sha256 = 4;
+  int32 version = 5;
+  int64 created_at = 6;
+}

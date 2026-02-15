@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package nova.auth.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/auth";
+
+message PublicKeyBundle {
+  bytes identity_key = 1;           // @validate len=32 (Ed25519 public key)
+  SignedPreKey signed_pre_key = 2;
+  repeated bytes one_time_pre_keys = 3;  // @validate each len=32, max_count=100
+}
+
+message SignedPreKey {
+  bytes key = 1;                    // @validate len=32 (X25519 public key)
+  bytes signature = 2;             // @validate len=64 (Ed25519 signature)
+  uint64 key_id = 3;
+}
+
+message ProofOfWork {
+  string algorithm = 1;            // @validate enum=["sha256"]
+  bytes nonce = 2;                 // @validate len=32
+  uint64 counter = 3;
+  uint32 difficulty = 4;           // @validate range=[16,32]
+}
+
+message TokenPair {
+  string access_token = 1;        // @validate min_len=1, max_len=4096
+  string refresh_token = 2;       // @validate min_len=1, max_len=4096
+  int64 expires_at = 3;
+}
+
+message DeviceInfo {
+  string device_id = 1;           // @validate format=uuid, max_len=36
+  string device_name = 2;         // @validate max_len=64
+  int64 registered_at = 3;
+}

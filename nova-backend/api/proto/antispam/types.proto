@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package nova.antispam.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/antispam";
+
+message ZKProof {
+  bytes proof_data = 1;
+  bytes nullifier = 2;
+  int64 epoch_id = 3;
+}
+
+message PoWChallenge {
+  bytes nonce = 1;
+  uint64 counter = 2;
+  uint32 difficulty = 3;
+}
+
+message Verdict {
+  bool allowed = 1;
+  string reason = 2;
+}

@@ -1,0 +1,230 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nova-grafana-dashboards-qa
+  namespace: nova
+  labels:
+    grafana_dashboard: "1"
+data:
+  nova-client-crypto.json: |
+    {
+      "title": "Nova — Client Crypto Performance",
+      "uid": "nova-crypto-perf",
+      "panels": [
+        {
+          "title": "WASM Encrypt Latency P50 / P99",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "nova_wasm_encrypt_duration_seconds{quantile=\"0.5\"}",
+              "legendFormat": "P50"
+            },
+            {
+              "expr": "nova_wasm_encrypt_duration_seconds{quantile=\"0.99\"}",
+              "legendFormat": "P99"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+          "fieldConfig": {
+            "defaults": { "unit": "s" }
+          }
+        },
+        {
+          "title": "WASM Decrypt Latency P50 / P99",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "nova_wasm_decrypt_duration_seconds{quantile=\"0.5\"}",
+              "legendFormat": "P50"
+            },
+            {
+              "expr": "nova_wasm_decrypt_duration_seconds{quantile=\"0.99\"}",
+              "legendFormat": "P99"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+          "fieldConfig": {
+            "defaults": { "unit": "s" }
+          }
+        },
+        {
+          "title": "X3DH Handshake Duration",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "nova_wasm_x3dh_duration_seconds{quantile=\"0.5\"}",
+              "legendFormat": "P50"
+            },
+            {
+              "expr": "nova_wasm_x3dh_duration_seconds{quantile=\"0.99\"}",
+              "legendFormat": "P99"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+          "fieldConfig": {
+            "defaults": { "unit": "s" }
+          }
+        },
+        {
+          "title": "ZKP Proof Generation Time",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "nova_wasm_zkp_prove_duration_seconds{quantile=\"0.5\"}",
+              "legendFormat": "P50"
+            },
+            {
+              "expr": "nova_wasm_zkp_prove_duration_seconds{quantile=\"0.99\"}",
+              "legendFormat": "P99"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+          "fieldConfig": {
+            "defaults": { "unit": "s" }
+          }
+        },
+        {
+          "title": "Encryptions per Second",
+          "type": "stat",
+          "targets": [
+            {
+              "expr": "rate(nova_client_messages_encrypted_total[5m])",
+              "legendFormat": "encrypt/s"
+            }
+          ],
+          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 16 }
+        },
+        {
+          "title": "ZKP Proofs Generated",
+          "type": "stat",
+          "targets": [
+            {
+              "expr": "rate(nova_client_zkp_proofs_generated_total[5m])",
+              "legendFormat": "proofs/s"
+            }
+          ],
+          "gridPos": { "h": 6, "w": 8, "x": 8, "y": 16 }
+        },
+        {
+          "title": "Key Derivation Time",
+          "type": "gauge",
+          "targets": [
+            {
+              "expr": "nova_wasm_keygen_duration_seconds{quantile=\"0.99\"}"
+            }
+          ],
+          "gridPos": { "h": 6, "w": 8, "x": 16, "y": 16 },
+          "fieldConfig": {
+            "defaults": { "unit": "s", "thresholds": { "steps": [
+              { "value": 0, "color": "green" },
+              { "value": 0.5, "color": "yellow" },
+              { "value": 1, "color": "red" }
+            ]}}
+          }
+        }
+      ]
+    }
+
+  nova-load-test-results.json: |
+    {
+      "title": "Nova — Load Test Results",
+      "uid": "nova-load-test",
+      "panels": [
+        {
+          "title": "Active WS Connections",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "sum(nova_ws_active_connections)",
+              "legendFormat": "total"
+            },
+            {
+              "expr": "nova_ws_active_connections",
+              "legendFormat": "{{ pod }}"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+        },
+        {
+          "title": "Message Send Latency P99 (target: 100ms)",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.99, sum(rate(nova_message_send_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "P99"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": { "thresholdsStyle": { "mode": "line" } },
+              "thresholds": { "steps": [
+                { "value": 0, "color": "green" },
+                { "value": 0.1, "color": "red" }
+              ]}
+            }
+          }
+        },
+        {
+          "title": "Anti-Spam Verify Throughput",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "sum(rate(nova_zkp_verify_total[1m]))",
+              "legendFormat": "ZKP verify/s"
+            },
+            {
+              "expr": "sum(rate(nova_pow_verify_total[1m]))",
+              "legendFormat": "PoW verify/s"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 }
+        },
+        {
+          "title": "Error Rates",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "sum(rate(nova_ws_auth_failures_total[5m]))",
+              "legendFormat": "WS auth failures"
+            },
+            {
+              "expr": "sum(rate(nova_zkp_verify_errors_total[5m]))",
+              "legendFormat": "ZKP errors"
+            },
+            {
+              "expr": "sum(rate(nova_messages_delivery_failures_total[5m]))",
+              "legendFormat": "Delivery failures"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
+        },
+        {
+          "title": "DragonflyDB Operations/s",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "rate(dragonfly_commands_processed_total[1m])",
+              "legendFormat": "{{ instance }}"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 }
+        },
+        {
+          "title": "ScyllaDB Write Latency + Utilization",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.99, sum(rate(scylla_storage_proxy_coordinator_write_latency_bucket[5m])) by (le))",
+              "legendFormat": "Write P99"
+            },
+            {
+              "expr": "avg(scylla_reactor_utilization) by (instance)",
+              "legendFormat": "Utilization {{ instance }}"
+            }
+          ],
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 }
+        }
+      ]
+    }

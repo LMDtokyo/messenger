@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package nova.media.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/media";
+
+enum MediaStatus {
+  MEDIA_STATUS_UNSPECIFIED = 0;
+  MEDIA_STATUS_PENDING = 1;
+  MEDIA_STATUS_CONFIRMED = 2;
+}
+
+message MediaFile {
+  string media_id = 1;
+  string owner_fingerprint = 2;
+  bytes encrypted_hash = 3;
+  int64 size_bytes = 4;
+  string content_type = 5;
+  MediaStatus status = 6;
+  int64 created_at = 7;
+}
+
+message QuotaInfo {
+  int64 used_bytes = 1;
+  int64 max_bytes = 2;
+}

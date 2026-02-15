@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: nova
+      POSTGRES_USER: nova
+      POSTGRES_PASSWORD: nova
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nova"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  scylla-node1:
+    image: scylladb/scylla:5.4
+    command: --seeds=scylla-node1 --smp 1 --memory 512M --overprovisioned 1
+    ports:
+      - "9042:9042"
+    volumes:
+      - scylla1:/var/lib/scylla
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep UN"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  scylla-node2:
+    image: scylladb/scylla:5.4
+    command: --seeds=scylla-node1 --smp 1 --memory 512M --overprovisioned 1
+    ports:
+      - "9043:9042"
+    volumes:
+      - scylla2:/var/lib/scylla
+    depends_on:
+      scylla-node1:
+        condition: service_healthy
+
+  scylla-node3:
+    image: scylladb/scylla:5.4
+    command: --seeds=scylla-node1 --smp 1 --memory 512M --overprovisioned 1
+    ports:
+      - "9044:9042"
+    volumes:
+      - scylla3:/var/lib/scylla
+    depends_on:
+      scylla-node1:
+        condition: service_healthy
+
+  dragonfly:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
+    ports:
+      - "6379:6379"
+    ulimits:
+      memlock: -1
+    volumes:
+      - dragonflydata:/data
+
+  nats:
+    image: nats:2.10-alpine
+    command: ["--js", "--sd", "/data", "--http_port", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - natsdata:/data
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+volumes:
+  pgdata:
+  scylla1:
+  scylla2:
+  scylla3:
+  dragonflydata:
+  natsdata:
+  miniodata:

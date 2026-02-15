@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package nova.media.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/media";
+
+import "api/proto/media/types.proto";
+
+service MediaService {
+  rpc RequestUpload(RequestUploadReq) returns (RequestUploadResp);
+  rpc ConfirmUpload(ConfirmUploadReq) returns (ConfirmUploadResp);
+  rpc RequestDownload(RequestDownloadReq) returns (RequestDownloadResp);
+  rpc DeleteMedia(DeleteMediaReq) returns (DeleteMediaResp);
+  rpc GetQuota(GetQuotaReq) returns (GetQuotaResp);
+  rpc RequestAvatarUpload(RequestAvatarUploadReq) returns (RequestAvatarUploadResp);
+}
+
+message RequestUploadReq {
+  string owner_fingerprint = 1;    // 64 hex chars
+  int64 size_bytes = 2;            // encrypted blob size
+  string content_type = 3;         // generic: "application/octet-stream"
+  bytes encrypted_metadata = 4;    // AES-GCM(name, type) — server cannot read
+}
+
+message RequestUploadResp {
+  string media_id = 1;
+  string upload_url = 2;
+}
+
+message ConfirmUploadReq {
+  string media_id = 1;
+  string owner_fingerprint = 2;
+  bytes encrypted_hash = 3;
+}
+
+message ConfirmUploadResp {
+  MediaFile file = 1;
+}
+
+message RequestDownloadReq {
+  string media_id = 1;
+}
+
+message RequestDownloadResp {
+  string download_url = 1;
+}
+
+message DeleteMediaReq {
+  string media_id = 1;
+  string owner_fingerprint = 2;
+}
+
+message DeleteMediaResp {}
+
+message GetQuotaReq {
+  string owner_fingerprint = 1;
+}
+
+message GetQuotaResp {
+  QuotaInfo quota = 1;
+}
+
+message RequestAvatarUploadReq {
+  string fingerprint = 1;
+  string content_type = 2;
+}
+
+message RequestAvatarUploadResp {
+  string upload_url = 1;
+}

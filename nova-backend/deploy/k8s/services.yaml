@@ -1,0 +1,243 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: antispam
+  namespace: nova
+  labels:
+    app: antispam
+  annotations:
+    linkerd.io/inject: enabled
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: antispam
+  template:
+    metadata:
+      labels:
+        app: antispam
+      annotations:
+        linkerd.io/inject: enabled
+    spec:
+      containers:
+        - name: antispam
+          image: ghcr.io/novamsg/antispam:latest
+          ports:
+            - name: grpc
+              containerPort: 9090
+          envFrom:
+            - configMapRef:
+                name: nova-config
+            - secretRef:
+                name: nova-db-secrets
+          volumeMounts:
+            - name: zkp-keys
+              mountPath: /keys/zkp
+              readOnly: true
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 200m
+            limits:
+              memory: 1Gi
+              cpu: "1"
+          readinessProbe:
+            grpc:
+              port: 9090
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: zkp-keys
+          secret:
+            secretName: nova-zkp-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: antispam
+  namespace: nova
+spec:
+  selector:
+    app: antispam
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: antispam
+  namespace: nova
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: antispam
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: media
+  namespace: nova
+  labels:
+    app: media
+  annotations:
+    linkerd.io/inject: enabled
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: media
+  template:
+    metadata:
+      labels:
+        app: media
+      annotations:
+        linkerd.io/inject: enabled
+    spec:
+      containers:
+        - name: media
+          image: ghcr.io/novamsg/media:latest
+          ports:
+            - name: grpc
+              containerPort: 9090
+          envFrom:
+            - configMapRef:
+                name: nova-config
+            - secretRef:
+                name: nova-db-secrets
+            - secretRef:
+                name: nova-minio-secrets
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 200m
+            limits:
+              memory: 512Mi
+              cpu: 500m
+          readinessProbe:
+            grpc:
+              port: 9090
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: media
+  namespace: nova
+spec:
+  selector:
+    app: media
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: media
+  namespace: nova
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: media
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: presence
+  namespace: nova
+  labels:
+    app: presence
+  annotations:
+    linkerd.io/inject: enabled
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: presence
+  template:
+    metadata:
+      labels:
+        app: presence
+      annotations:
+        linkerd.io/inject: enabled
+    spec:
+      containers:
+        - name: presence
+          image: ghcr.io/novamsg/presence:latest
+          ports:
+            - name: grpc
+              containerPort: 9090
+          envFrom:
+            - configMapRef:
+                name: nova-config
+            - secretRef:
+                name: nova-db-secrets
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 512Mi
+              cpu: 500m
+          readinessProbe:
+            grpc:
+              port: 9090
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: presence
+  namespace: nova
+spec:
+  selector:
+    app: presence
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: presence
+  namespace: nova
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: presence
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

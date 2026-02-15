@@ -1,0 +1,122 @@
+name: Backend CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths: [nova-backend/**]
+  pull_request:
+    branches: [main]
+    paths: [nova-backend/**]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nova-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: nova-backend/go.sum
+      - uses: golangci/golangci-lint-action@v6
+        with:
+          working-directory: nova-backend
+          version: latest
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nova-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: nova-backend/go.sum
+      - run: go test -race -coverprofile=coverage.out ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: nova-backend/coverage.out
+
+  build-push:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [auth, chat, wsgateway, antispam, media, presence]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: nova-backend
+          file: nova-backend/Dockerfile.service
+          build-args: SERVICE_NAME=${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  e2e:
+    needs: build-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nova-backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: nova
+          POSTGRES_USER: nova
+          POSTGRES_PASSWORD: nova
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nova"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      dragonfly:
+        image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
+        ports: ["6379:6379"]
+      nats:
+        image: nats:2.10-alpine
+        ports: ["4222:4222"]
+        options: --entrypoint "/nats-server" -- -js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: nova-backend/go.sum
+      - name: Run migrations
+        run: make migrate-up
+        env:
+          POSTGRES_URL: postgres://nova:nova@localhost:5432/nova?sslmode=disable
+      - name: Run E2E tests
+        run: go test -tags=e2e -v ./test/e2e/...
+        env:
+          POSTGRES_URL: postgres://nova:nova@localhost:5432/nova?sslmode=disable
+          DRAGONFLY_ADDR: localhost:6379
+          NATS_URL: nats://localhost:4222

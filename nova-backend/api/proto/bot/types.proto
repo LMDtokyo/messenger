@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package nova.bot.v1;
+
+option go_package = "github.com/novamsg/backend/api/proto/bot";
+
+message BotInfo {
+  string bot_id = 1;
+  string owner_id = 2;
+  string display_name = 3;
+  string description = 4;
+  string avatar_url = 5;
+  int64 created_at = 6;
+  bool active = 7;
+}
+
+message BotConversation {
+  string bot_id = 1;
+  string user_fingerprint = 2;
+  int64 started_at = 3;
+}
+
+message InlineButton {
+  string text = 1;
+  string callback_data = 2;
+}
+
+enum UpdateType {
+  MESSAGE = 0;
+  CALLBACK = 1;
+}
+
+message BotCommand {
+  string command = 1;
+  string description = 2;
+}

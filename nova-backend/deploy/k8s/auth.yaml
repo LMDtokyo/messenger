@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+  namespace: nova
+  labels:
+    app: auth
+    app.kubernetes.io/part-of: nova-messenger
+  annotations:
+    linkerd.io/inject: enabled
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: auth
+  template:
+    metadata:
+      labels:
+        app: auth
+      annotations:
+        linkerd.io/inject: enabled
+    spec:
+      containers:
+        - name: auth
+          image: ghcr.io/novamsg/auth:latest
+          ports:
+            - name: grpc
+              containerPort: 9090
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: nova-config
+            - secretRef:
+                name: nova-db-secrets
+          volumeMounts:
+            - name: jwt-keys
+              mountPath: /keys/jwt
+              readOnly: true
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 512Mi
+              cpu: 500m
+          readinessProbe:
+            grpc:
+              port: 9090
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            grpc:
+              port: 9090
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: jwt-keys
+          secret:
+            secretName: nova-jwt-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+  namespace: nova
+  labels:
+    app: auth
+spec:
+  selector:
+    app: auth
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+      protocol: TCP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: auth
+  namespace: nova
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: auth
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
